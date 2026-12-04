@@ -4820,11 +4820,7 @@
             end})
 
             window.Tweening = true
-            Section:Label({Name = "Menu Bind"}):Keybind({Name = "Menu Bind", ShowInList = false, Callback = function(bool) 
-                if window.Tweening then
-                    return 
-                end 
-
+            Section:Label({Name = "Menu Bind"}):Keybind({Name = "Menu Bind", ShowInList = false, Key = Enum.KeyCode.Insert, Callback = function(bool) 
                 window.ToggleMenu(bool) 
             end, Default = true})
 
