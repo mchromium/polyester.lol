@@ -4957,7 +4957,7 @@
                     BorderColor3 = rgb(0, 0, 0);
                     BorderSizePixel = 0;
                     AutomaticSize = Enum.AutomaticSize.XY;
-                    BackgroundColor3 = rgb(5, 5, 5)
+                    BackgroundColor3 = rgb(30, 30, 30)
                 });
                 
                 Library:Create( "UIPadding" , {
