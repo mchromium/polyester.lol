@@ -20,6 +20,10 @@
         Folders = {
             "/fonts",
             "/configs",
+			"/images",
+        },
+	    Assets = {
+            ["logo.png"] = "https://raw.githubusercontent.com/mchromium/polyester.lol/main/logo.png";
         },
         Flags = {},
         ConfigFlags = {},
@@ -156,6 +160,34 @@
         })
 
         Library.Font = Font.new(Verdana, Enum.FontWeight.Regular, Enum.FontStyle.Normal);
+    end
+	-- Assets
+    local Assets = {}; do
+        function Library:GetAsset(Name)
+            local Path = Library.Directory .. "/images/" .. Name;
+
+            return isfile(Path) and getcustomasset(Path) or "";
+        end
+
+        function Library:DownloadAssets()
+            for Name, Url in Library.Assets do 
+                local Path = Library.Directory .. "/images/" .. Name;
+
+                if not isfile(Path) then 
+                    local Success, Response = pcall(function()
+                        return game:HttpGet(Url);
+                    end);
+
+                    if Success and Response and #Response > 0 then 
+                        writefile(Path, Response);
+                    end
+                end
+            end
+        end
+
+        Library:DownloadAssets();
+
+        Library.Logo = Library:GetAsset("logo.png");
     end
 --
 
@@ -1925,7 +1957,7 @@
                     Library:Create( "ImageLabel" , {
                         BorderColor3 = rgb(0, 0, 0);
                         Parent = Items.Watermark;
-                        Image = getcustomasset("brodigga/logo.png");
+                        Image = Library.Logo;
                         BackgroundTransparency = 1;
                         Position = dim2(0, 3, 0, 2);
                         Size = dim2(0, 11, 0, 15);
