@@ -16,7 +16,7 @@
 
 -- Library init
     getgenv().Library = {
-        Directory = "Bbot v3",
+        Directory = "wireframe lol",
         Folders = {
             "/fonts",
             "/configs",
