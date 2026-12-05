@@ -926,10 +926,10 @@
                                     local Type = Flags[Cfg.Flag .. "_ANIMATION_2_TYPE"]
 
                                     if Type == "Fading" then 
-                                        local Speed = math.abs(math.sin(tick() * (Flags[Cfg.Flag .. "_ANIMATION_SPEED"] / 25)))
+                                        local Speed = math.abs(math.sin(tick() * (Flags[Cfg.Flag .. "_ANIMATION_2_SPEED"] / 25)))
                                         Cfg.Animation2Callback(Speed)
                                     elseif Type == "Flickering" then 
-                                        local FlashSpeed = (100 - Flags[Cfg.Flag .. "_ANIMATION_SPEED"]) / 25
+                                        local FlashSpeed = (100 - Flags[Cfg.Flag .. "_ANIMATION_2_SPEED"]) / 25
                                         Cfg.Animation2Callback(0)
                                         task.wait(FlashSpeed)
                                         Cfg.Animation2Callback(1)
@@ -1153,6 +1153,10 @@
                 Items.Primary = Index:Label({Name = "Primary"}):Keypicker({Mode = "Keypicker", Flag = Cfg.Flag .. "_PRIMARY_COLOR"})
                 Items.Secondary = Index:Label({Name = "Secondary"}):Keypicker({Mode = "Keypicker", Flag = Cfg.Flag .. "_SECONDARY_COLOR"})
                 Index:Slider({Name = "Speed", Min = 0, Max = 100, Interval = 1, Suffix = "%", Flag = Cfg.Flag .. "_ANIMATION_SPEED"})
+
+                if Cfg.Animation2Options then 
+                    Index:Slider({Name = "Speed 2", Min = 0, Max = 100, Interval = 1, Suffix = "%", Flag = Cfg.Flag .. "_ANIMATION_2_SPEED"})
+                end 
                 
                 local HoverItems = {
                     Items.ColorpickerObject, 
@@ -2131,7 +2135,7 @@
                             end 
 
                             Items.WatermarkTitle.Text = string.sub(Text, 1, i)
-                            task.wait(math.max((100 - Flags["Watermark Text Color_ANIMATION_SPEED"]) / 500, 0.01))
+                            task.wait(math.max((100 - Flags["Watermark Text Color_ANIMATION_2_SPEED"]) / 500, 0.01))
                         end 
 
                         if Flags["Watermark Text Color_ANIMATION_2_TYPE"] ~= "Type" or Text ~= Cfg.WatermarkText then 
@@ -2146,7 +2150,7 @@
                             end 
 
                             Items.WatermarkTitle.Text = string.sub(Text, 1, i)
-                            task.wait(math.max((100 - Flags["Watermark Text Color_ANIMATION_SPEED"]) / 500, 0.01))
+                            task.wait(math.max((100 - Flags["Watermark Text Color_ANIMATION_2_SPEED"]) / 500, 0.01))
                         end 
 
                         if Flags["Watermark Text Color_ANIMATION_2_TYPE"] ~= "Type" or Text ~= Cfg.WatermarkText then 
