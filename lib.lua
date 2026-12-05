@@ -429,6 +429,9 @@
                 Alpha = properties.Alpha or properties.Transparency or 0,
                 
                 Mode = properties.Mode or "Keypicker"; -- Animation
+                AnimationOptions = properties.AnimationOptions or {"None", "Rainbow", "Fading", "Flashing"};
+                Animation2Options = properties.Animation2Options;
+                Animation2Callback = properties.Animation2Callback or function() end;
 
                 -- Other
                 Open = false, 
@@ -900,7 +903,7 @@
                                 if Type ~= "None" then 
                                     local Speed = math.abs(math.sin(tick() * (Flags[Cfg.Flag .. "_ANIMATION_SPEED"] / 25)))
                                     if Type == "Rainbow" then 
-                                        Cfg.Set(hsv(Speed, s, v), a)
+                                        Cfg.Set(hsv(Speed, 1, 1), a)
                                     elseif Type == "Fading" then 
                                         local Color = Flags[Cfg.Flag .. "_PRIMARY_COLOR"].Color:Lerp(Flags[Cfg.Flag .. "_SECONDARY_COLOR"].Color, Speed)
                                         Cfg.Set(Color, Library:Lerp(Flags[Cfg.Flag .. "_PRIMARY_COLOR"].Transparency, Flags[Cfg.Flag .. "_SECONDARY_COLOR"].Transparency, Speed))
@@ -913,6 +916,32 @@
                                 end 
                             end 
                         end)
+
+                        if Cfg.Animation2Options then 
+                            task.spawn(function()
+                                local OldType = "None"
+
+                                while true do 
+                                    task.wait()
+                                    local Type = Flags[Cfg.Flag .. "_ANIMATION_2_TYPE"]
+
+                                    if Type == "Fading" then 
+                                        local Speed = math.abs(math.sin(tick() * (Flags[Cfg.Flag .. "_ANIMATION_SPEED"] / 25)))
+                                        Cfg.Animation2Callback(Speed)
+                                    elseif Type == "Flickering" then 
+                                        local FlashSpeed = (100 - Flags[Cfg.Flag .. "_ANIMATION_SPEED"]) / 25
+                                        Cfg.Animation2Callback(0)
+                                        task.wait(FlashSpeed)
+                                        Cfg.Animation2Callback(1)
+                                        task.wait(FlashSpeed)
+                                    elseif OldType == "Fading" or OldType == "Flickering" then 
+                                        Cfg.Animation2Callback(Flags[Cfg.Flag].Transparency)
+                                    end 
+
+                                    OldType = Type
+                                end 
+                            end)
+                        end 
                     end
                 -- 
 
@@ -1092,6 +1121,11 @@
                                 Items.Dropdown.SetVisible(false)
                                 Items.Dropdown.Open = false
 
+                                if Items.Dropdown2 then 
+                                    Items.Dropdown2.SetVisible(false)
+                                    Items.Dropdown2.Open = false
+                                end 
+
                                 Items.Primary.SetVisible(false)
                                 Items.Primary.Open = false
 
@@ -1110,23 +1144,40 @@
             
             if Cfg.Mode == "Animation" then 
                 local Index = setmetatable(Cfg, Library)
-                Items.Dropdown = Index:Dropdown({Name = "Animation", Flag = Cfg.Flag .. "_ANIMATION_TYPE", Options = {"None", "Rainbow", "Fading", "Flashing"}})
+                Items.Dropdown = Index:Dropdown({Name = "Animation", Flag = Cfg.Flag .. "_ANIMATION_TYPE", Options = Cfg.AnimationOptions})
+
+                if Cfg.Animation2Options then 
+                    Items.Dropdown2 = Index:Dropdown({Name = "Animation 2", Flag = Cfg.Flag .. "_ANIMATION_2_TYPE", Options = Cfg.Animation2Options})
+                end 
+
                 Items.Primary = Index:Label({Name = "Primary"}):Keypicker({Mode = "Keypicker", Flag = Cfg.Flag .. "_PRIMARY_COLOR"})
                 Items.Secondary = Index:Label({Name = "Secondary"}):Keypicker({Mode = "Keypicker", Flag = Cfg.Flag .. "_SECONDARY_COLOR"})
                 Index:Slider({Name = "Speed", Min = 0, Max = 100, Interval = 1, Suffix = "%", Flag = Cfg.Flag .. "_ANIMATION_SPEED"})
                 
+                local HoverItems = {
+                    Items.ColorpickerObject, 
+                    Items.Dropdown.Items.DropdownElements, 
+                    Items.Dropdown.Items.Dropdown, 
+                    Items.Colorpicker,
+                    Items.Primary.Items.Colorpicker,
+                    Items.Secondary.Items.Colorpicker
+                }
+
+                if Items.Dropdown2 then 
+                    table.insert(HoverItems, Items.Dropdown2.Items.DropdownElements)
+                    table.insert(HoverItems, Items.Dropdown2.Items.Dropdown)
+                end 
+
                 Library:Connection(InputService.InputBegan, function(input, game_event) 
                     if input.UserInputType == Enum.UserInputType.MouseButton1 then
-                        if Items.Colorpicker.Visible and not Library:Hovering({
-                                Items.ColorpickerObject, 
-                                Items.Dropdown.Items.DropdownElements, 
-                                Items.Dropdown.Items.Dropdown, 
-                                Items.Colorpicker,
-                                Items.Primary.Items.Colorpicker,
-                                Items.Secondary.Items.Colorpicker
-                            }) then
+                        if Items.Colorpicker.Visible and not Library:Hovering(HoverItems) then
                             Items.Dropdown.SetVisible(false)
                             Items.Dropdown.Open = false
+
+                            if Items.Dropdown2 then 
+                                Items.Dropdown2.SetVisible(false)
+                                Items.Dropdown2.Open = false
+                            end 
                             
                             Cfg.Open = false
                             Cfg.SetVisible(false)
@@ -1407,6 +1458,7 @@
             local Cfg = {
                 Name = properties.Name or "wireframe";
                 Size = properties.Size or dim2(0, 455, 0, 605);
+                WatermarkText = (properties.Name or "wireframe") .. "lol";
                 TabInfo;
                 Items = {};
             }
@@ -1930,7 +1982,7 @@
                         TextColor3 = rgb(239, 239, 239);
                         BorderColor3 = rgb(0, 0, 0);
                         RichText = true;
-                        Text = Cfg.Name .. "lol";
+                        Text = Cfg.WatermarkText;
                         Parent = Items.Watermark;
                         Name = "\0";
                         BackgroundTransparency = 1;
@@ -1954,10 +2006,11 @@
                         PaddingLeft = dim(0, 5)
                     });
                     
-                    Library:Create( "ImageLabel" , {
+                    Items.WatermarkLogo = Library:Create( "ImageLabel" , {
                         BorderColor3 = rgb(0, 0, 0);
                         Parent = Items.Watermark;
                         Image = Library.Logo;
+                        ImageColor3 = rgb(255, 255, 255);
                         BackgroundTransparency = 1;
                         Position = dim2(0, 3, 0, 2);
                         Size = dim2(0, 11, 0, 15);
@@ -2018,8 +2071,90 @@
             end 
 
             function Cfg.ChangeWatermarkTitle(text)
-                Items.WatermarkTitle.Text = text
+                Cfg.WatermarkText = text
+
+                if Flags["Watermark Text Color_ANIMATION_2_TYPE"] ~= "Type" then 
+                    Items.WatermarkTitle.Text = text
+                end 
             end
+
+            function Cfg.ChangeWatermarkLogoColor(color, alpha)
+                Items.WatermarkLogo.ImageColor3 = color
+
+                local Animation = Flags["Watermark Logo Color_ANIMATION_2_TYPE"]
+                if Animation ~= "Fading" and Animation ~= "Flickering" then 
+                    Items.WatermarkLogo.ImageTransparency = alpha
+                end 
+            end
+
+            function Cfg.ChangeWatermarkLogoTransparency(alpha)
+                Items.WatermarkLogo.ImageTransparency = alpha
+            end
+
+            function Cfg.ChangeWatermarkTextColor(color, alpha)
+                Items.WatermarkTitle.TextColor3 = color
+
+                local Animation = Flags["Watermark Text Color_ANIMATION_2_TYPE"]
+                if Animation ~= "Fading" and Animation ~= "Flickering" then 
+                    Items.WatermarkTitle.TextTransparency = alpha
+                end 
+            end
+
+            function Cfg.ChangeWatermarkTextTransparency(alpha)
+                Items.WatermarkTitle.TextTransparency = alpha
+            end
+
+            do -- Watermark animation
+                local Typing = false 
+
+                task.spawn(function()
+                    while Items.WatermarkTitle.Parent do 
+                        task.wait()
+
+                        if Flags["Watermark Text Color_ANIMATION_2_TYPE"] ~= "Type" then 
+                            if Typing then 
+                                Items.WatermarkTitle.Text = Cfg.WatermarkText
+                                Typing = false 
+                            end 
+
+                            continue 
+                        end 
+
+                        Typing = true 
+                        local Text = Cfg.WatermarkText
+
+                        for i = 1, #Text do 
+                            if Flags["Watermark Text Color_ANIMATION_2_TYPE"] ~= "Type" or Text ~= Cfg.WatermarkText then 
+                                break 
+                            end 
+
+                            Items.WatermarkTitle.Text = string.sub(Text, 1, i)
+                            task.wait(math.max((100 - Flags["Watermark Text Color_ANIMATION_SPEED"]) / 500, 0.01))
+                        end 
+
+                        if Flags["Watermark Text Color_ANIMATION_2_TYPE"] ~= "Type" or Text ~= Cfg.WatermarkText then 
+                            continue 
+                        end 
+
+                        task.wait(0.3)
+
+                        for i = #Text - 1, 0, -1 do 
+                            if Flags["Watermark Text Color_ANIMATION_2_TYPE"] ~= "Type" or Text ~= Cfg.WatermarkText then 
+                                break 
+                            end 
+
+                            Items.WatermarkTitle.Text = string.sub(Text, 1, i)
+                            task.wait(math.max((100 - Flags["Watermark Text Color_ANIMATION_SPEED"]) / 500, 0.01))
+                        end 
+
+                        if Flags["Watermark Text Color_ANIMATION_2_TYPE"] ~= "Type" or Text ~= Cfg.WatermarkText then 
+                            continue 
+                        end 
+
+                        task.wait(0.3)
+                    end 
+                end)
+            end 
 
             function Cfg.ToggleStatus(bool) 
                 Items.Activity.Visible = bool
@@ -4198,6 +4333,9 @@
                 -- Other
                 Open = false;
                 Mode = properties.Mode or "Animation";
+                AnimationOptions = properties.AnimationOptions;
+                Animation2Options = properties.Animation2Options;
+                Animation2Callback = properties.Animation2Callback;
                 Items = {};
             }
 
@@ -4827,7 +4965,46 @@
             delay(2, function() window.Tweening = false end)
 
             local Section = Tab:Section({Name = "Other", Side = "Right"})
-            Section:Toggle({Name = "Watermark", Flag = "Watermark", Callback = window.ToggleWatermark})
+            local LogoColor, TextColor
+
+            local function SetWatermarkSettingsVisible(bool)
+                for _,Picker in {LogoColor, TextColor} do 
+                    Picker.Items.Label.Visible = bool
+
+                    if not bool and Picker.Open then 
+                        Picker.SetVisible(false)
+                        Picker.Open = false 
+
+                        Picker.Items.Dropdown.SetVisible(false)
+                        Picker.Items.Dropdown.Open = false 
+
+                        Picker.Items.Dropdown2.SetVisible(false)
+                        Picker.Items.Dropdown2.Open = false 
+
+                        for _,AnimationPicker in {Picker.Items.Primary, Picker.Items.Secondary} do 
+                            AnimationPicker.SetVisible(false)
+                            AnimationPicker.Open = false 
+                        end 
+                    end 
+                end 
+            end 
+
+            Section:Toggle({Name = "Watermark", Flag = "Watermark", Callback = function(bool)
+                window.ToggleWatermark(bool)
+
+                if LogoColor then 
+                    SetWatermarkSettingsVisible(bool)
+                end 
+            end})
+
+            LogoColor = Section:Label({Name = "Logo color"})
+            LogoColor.Items.Label.Visible = false
+            LogoColor:Colorpicker({Name = "Logo color", Flag = "Watermark Logo Color", Mode = "Animation", Animation2Options = {"None", "Fading", "Flickering"}, Animation2Callback = window.ChangeWatermarkLogoTransparency, Callback = window.ChangeWatermarkLogoColor, Color = rgb(255, 255, 255)})
+
+            TextColor = Section:Label({Name = "Text color"})
+            TextColor.Items.Label.Visible = false
+            TextColor:Colorpicker({Name = "Text color", Flag = "Watermark Text Color", Mode = "Animation", Animation2Options = {"None", "Fading", "Flickering", "Type"}, Animation2Callback = window.ChangeWatermarkTextTransparency, Callback = window.ChangeWatermarkTextColor, Color = rgb(239, 239, 239)})
+
             Section:Toggle({Name = "Keybind List", Flag = "KeybindList", Callback = window.ToggleKeybindList})
             Section:Toggle({Name = "Toggle Status", Flag = "Status", Callback = window.ToggleStatus})
             Section:Textbox({Name = "Custom Menu Name", Callback = window.ChangeTitle, Default = window.Name, Placeholder = "Title name here..."})
@@ -4957,7 +5134,7 @@
                     BorderColor3 = rgb(0, 0, 0);
                     BorderSizePixel = 0;
                     AutomaticSize = Enum.AutomaticSize.XY;
-                    BackgroundColor3 = rgb(30, 30, 30)
+                    BackgroundColor3 = rgb(5, 5, 5)
                 });
                 
                 Library:Create( "UIPadding" , {
