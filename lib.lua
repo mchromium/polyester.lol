@@ -1993,7 +1993,7 @@
                         BackgroundColor3 = rgb(255, 255, 255)
                     });
                     
-                    Library:Create( "UIStroke" , {
+                    Items.WatermarkTitleStroke = Library:Create( "UIStroke" , {
                         Parent = Items.WatermarkTitle;
                         LineJoinMode = Enum.LineJoinMode.Miter
                     });
@@ -2097,11 +2097,13 @@
                 local Animation = Flags["Watermark Text Color_ANIMATION_2_TYPE"]
                 if Animation ~= "Fading" and Animation ~= "Flickering" then 
                     Items.WatermarkTitle.TextTransparency = alpha
+                    Items.WatermarkTitleStroke.Transparency = alpha
                 end 
             end
 
             function Cfg.ChangeWatermarkTextTransparency(alpha)
                 Items.WatermarkTitle.TextTransparency = alpha
+                Items.WatermarkTitleStroke.Transparency = alpha
             end
 
             do -- Watermark animation
@@ -4989,19 +4991,22 @@
                 end 
             end 
 
-            Section:Toggle({Name = "Watermark", Flag = "Watermark", Callback = function(bool)
+            local WatermarkToggle = Section:Toggle({Name = "Watermark", Flag = "Watermark", Callback = function(bool)
                 window.ToggleWatermark(bool)
 
                 if LogoColor then 
                     SetWatermarkSettingsVisible(bool)
                 end 
             end})
+            WatermarkToggle.Items.Object.LayoutOrder = -3
 
             LogoColor = Section:Label({Name = "Logo color"})
+            LogoColor.Items.Label.LayoutOrder = -2
             LogoColor.Items.Label.Visible = false
             LogoColor:Colorpicker({Name = "Logo color", Flag = "Watermark Logo Color", Mode = "Animation", Animation2Options = {"None", "Fading", "Flickering"}, Animation2Callback = window.ChangeWatermarkLogoTransparency, Callback = window.ChangeWatermarkLogoColor, Color = rgb(255, 255, 255)})
 
             TextColor = Section:Label({Name = "Text color"})
+            TextColor.Items.Label.LayoutOrder = -1
             TextColor.Items.Label.Visible = false
             TextColor:Colorpicker({Name = "Text color", Flag = "Watermark Text Color", Mode = "Animation", Animation2Options = {"None", "Fading", "Flickering", "Type"}, Animation2Callback = window.ChangeWatermarkTextTransparency, Callback = window.ChangeWatermarkTextColor, Color = rgb(239, 239, 239)})
 
